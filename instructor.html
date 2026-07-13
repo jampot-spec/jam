@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Instructor Panel | BHF Certification Academy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body data-page="instructor">
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <img class="brand-logo" src="bhflogo.jpg" alt="BHF logo" />
+        <span>BHF Certification Academy</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="programs.html">Programs</a>
+        <a href="index.html#verify">Verify</a>
+        <a href="login.html" id="nav-auth-link" class="login-link">Login</a>
+        <a href="login.html" id="logout-button">Logout</a>
+      </nav>
+    </header>
+
+    <main class="page-shell admin-shell">
+
+      <section class="admin-hero">
+        <div class="admin-hero-copy">
+          <p class="eyebrow">Welcome Back</p>
+          <h1>Welcome to the Instructor Panel</h1>
+          <p>Create your own programs, attach training PDFs, and manage the exams and modules for the courses you teach.</p>
+        </div>
+        <div class="admin-hero-badge">
+          <span>Instructor Workspace</span>
+        </div>
+      </section>
+
+      <div class="admin-actions" style="margin-top: 1rem;">
+        <button class="btn btn-primary admin-action" data-action="add-program" type="button" onclick="window.openInstructorActionPanel('add-program')">Add Program</button>
+        <button class="btn btn-primary admin-action" data-action="my-courses" type="button" onclick="window.openInstructorActionPanel('my-courses')">My Courses</button>
+        <button class="btn btn-primary admin-action" data-action="upload-materials" type="button" onclick="window.openInstructorActionPanel('upload-materials')">Upload Course Materials (PDF)</button>
+        <button class="btn btn-primary admin-action" data-action="upcoming-exams" type="button" onclick="window.openInstructorActionPanel('upcoming-exams')">📝 Schedule Exam</button>
+      </div>
+
+      <div id="admin-action-info" class="admin-action-info" aria-live="polite" style="margin-top:1rem;">
+        <p class="form-note">Welcome to your instructor workspace. Choose a task to build a new program, review the courses you've published, attach a PDF with modules and exam questions, or schedule an exam date.</p>
+      </div>
+
+      <section id="admin-action-content">
+        <section id="embedded-add-program" class="admin-panel-shell" style="margin-top:1rem; display:none;">
+          <div class="admin-panel-card">
+            <div class="admin-panel-header">
+              <div>
+                <p class="eyebrow">Program Builder</p>
+                <h2>Add Program</h2>
+              </div>
+            </div>
+            <div class="admin-panel-body">
+              <iframe id="admin-add-program-frame" src="add-course.html?embed=1" title="Add Program Builder"></iframe>
+            </div>
+          </div>
+        </section>
+
+        <section id="instructor-course-panel" class="admin-panel-shell" style="margin-top:1rem; display:none;">
+          <div class="admin-panel-card">
+            <section class="admin-hero" style="margin: -1.5rem -1.5rem 1.5rem;">
+              <div class="admin-hero-copy">
+                <p class="eyebrow">Your Programs</p>
+                <h1>My Courses</h1>
+                <p>Review and edit the certification programs you've created. Only your own courses appear here.</p>
+              </div>
+              <div class="admin-hero-badge">
+                <span id="instructor-courses-count-badge">0 Courses</span>
+              </div>
+            </section>
+            <div class="admin-panel-body">
+              <div id="instructor-course-list-panel"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="materials-uploader admin-panel-shell" hidden>
+          <div class="admin-panel-card">
+            <section class="admin-hero" style="margin: -1.5rem -1.5rem 1.5rem;">
+              <div class="admin-hero-copy">
+                <p class="eyebrow">Course Materials</p>
+                <h1>Upload Course Materials (PDF)</h1>
+                <p>Attach structured training PDFs to your own courses and automatically parse modules, quizzes, and exam content.</p>
+              </div>
+              <div class="admin-hero-badge">
+                <span>Material Manager</span>
+              </div>
+            </section>
+            <div class="admin-panel-body">
+              <form id="materials-form" class="admin-panel-form">
+                <p class="form-note" style="margin-bottom: 1.5rem;">Upload a single PDF containing modules, quizzes, and exam content. The uploaded PDF will be automatically attached to the selected course and displayed on the course detail page for learners. Only courses you created appear below.</p>
+
+                <div class="form-row">
+                  <label for="admin-course-select">Select one of your courses</label>
+                  <select id="admin-course-select">
+                    <option value="">Choose a course to attach materials to</option>
+                  </select>
+                </div>
+
+                <div class="form-row">
+                  <label for="admin-course-material-file">Upload PDF File</label>
+                  <div class="file-input-wrapper">
+                    <input id="admin-course-material-file" type="file" accept="application/pdf" />
+                  </div>
+                  <p class="form-note" style="margin-top: 0.5rem; font-size: 0.9rem;">Accepted format: PDF. Maximum file size: 50MB</p>
+                </div>
+
+                <div class="form-actions" style="margin-top: 1.5rem;">
+                  <button id="admin-upload-material" class="btn btn-primary">Upload & Attach</button>
+                </div>
+
+                <p id="materials-note" class="form-note"></p>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section id="admin-panel-upcoming-exams" class="admin-panel-shell" style="margin-top:1rem; display:none;">
+          <div class="admin-panel-card">
+            <section class="admin-hero" style="margin: -1.5rem -1.5rem 1.5rem;">
+              <div class="admin-hero-copy">
+                <p class="eyebrow">Certification Exams</p>
+                <h1>Schedule Exam</h1>
+                <p>Schedule certification exam dates for the courses you teach and keep your learners' next milestone visible.</p>
+              </div>
+              <div class="admin-hero-badge">
+                <span id="exams-count-badge">0 Scheduled</span>
+              </div>
+            </section>
+            <div class="admin-panel-body">
+              <form id="exam-schedule-form" class="admin-panel-form">
+                <div class="form-row">
+                  <label for="exam-course-select">Course</label>
+                  <select id="exam-course-select">
+                    <option value="">Choose one of your courses</option>
+                  </select>
+                </div>
+                <div class="form-row" style="display:flex; gap:1rem; flex-wrap:wrap;">
+                  <div style="flex:1; min-width:180px;">
+                    <label for="exam-date-input">Exam date</label>
+                    <input id="exam-date-input" type="date" />
+                  </div>
+                  <div style="flex:1; min-width:180px;">
+                    <label for="exam-time-input">Exam time (optional)</label>
+                    <input id="exam-time-input" type="time" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label for="exam-notes-input">Notes (optional)</label>
+                  <input id="exam-notes-input" type="text" placeholder="e.g. Online proctored exam, 60 minutes" />
+                </div>
+                <div class="form-actions">
+                  <button id="exam-schedule-add" class="btn btn-primary" type="submit">Schedule Exam</button>
+                </div>
+                <p id="exam-schedule-note" class="form-note"></p>
+              </form>
+
+              <div id="upcoming-exams-list" class="dash-list">
+                <p class="form-note">Loading upcoming exams…</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.142/pdf.min.js"></script>
+    <script type="module" src="script.js"></script>
+    <script>
+      if (typeof updateHeaderAuthLink === 'function') {
+        updateHeaderAuthLink();
+      }
+    </script>
+    <script>
+      (function () {
+        const addProgramPanel = document.getElementById('embedded-add-program');
+        const coursesPanel = document.getElementById('instructor-course-panel');
+        const materialsPanel = document.querySelector('.materials-uploader');
+        const examsPanel = document.getElementById('admin-panel-upcoming-exams');
+        const infoPanel = document.getElementById('admin-action-info');
+        const buttons = Array.from(document.querySelectorAll('.admin-action'));
+
+        const setActiveButton = (action) => {
+          buttons.forEach((button) => {
+            button.classList.toggle('is-active', button.getAttribute('data-action') === action);
+          });
+        };
+
+        const hidePanels = () => {
+          if (addProgramPanel) addProgramPanel.style.display = 'none';
+          if (coursesPanel) coursesPanel.style.display = 'none';
+          if (materialsPanel) {
+            materialsPanel.hidden = true;
+            materialsPanel.style.display = 'none';
+          }
+          if (examsPanel) examsPanel.style.display = 'none';
+          if (infoPanel) infoPanel.style.display = 'none';
+        };
+
+        window.openInstructorActionPanel = function (action) {
+          hidePanels();
+          setActiveButton(action);
+
+          const title = buttons.find((button) => button.getAttribute('data-action') === action)?.textContent.trim() || 'Instructor Action';
+          const text = {
+            'add-program': 'Create a new certification program and launch the builder from your instructor workspace.',
+            'my-courses': 'Review and manage the programs you have published.',
+            'upload-materials': 'Attach training PDFs to your courses and keep program materials up to date.',
+            'upcoming-exams': 'Schedule certification exam dates for your courses and keep upcoming exams visible.'
+          }[action] || 'Choose a task to continue.';
+
+          if (infoPanel) {
+            infoPanel.innerHTML = `<h3>${title}</h3><p class="form-note">${text}</p>`;
+            infoPanel.style.display = '';
+          }
+
+          if (action === 'add-program' && addProgramPanel) {
+            addProgramPanel.style.display = 'block';
+            addProgramPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else if (action === 'my-courses' && coursesPanel) {
+            coursesPanel.style.display = 'block';
+            coursesPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (typeof window.initInstructorCourses === 'function') window.initInstructorCourses();
+          } else if (action === 'upload-materials' && materialsPanel) {
+            materialsPanel.hidden = false;
+            materialsPanel.style.display = 'block';
+            materialsPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else if (action === 'upcoming-exams' && examsPanel) {
+            examsPanel.style.display = 'block';
+            examsPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (typeof window.initInstructorExams === 'function') window.initInstructorExams();
+          }
+        };
+
+        window.openInstructorActionPanel('add-program');
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Instructor Management | BHF Certification Academy</title>
+    <meta name="description" content="Add, edit, and manage instructor accounts for BHF Certification Academy." />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      /* Page-specific styles for Instructor Management.
+         Shared components (buttons, table, modal, pills, form groups)
+         reuse the existing design system in style.css. */
+      .im-shell {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 2.5rem 5vw 5rem;
+      }
+      .im-subnav {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+        font-weight: 700;
+      }
+      .im-subnav a {
+        color: var(--muted);
+        text-decoration: none;
+        padding: 0.5rem 1rem;
+        border-radius: 999px;
+      }
+      .im-subnav a.is-active {
+        background: var(--accent-dark);
+        color: #fff;
+      }
+      .im-subnav a:not(.is-active):hover {
+        background: var(--surface-2);
+      }
+      .im-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.5rem;
+      }
+      .im-header h1 {
+        margin: 0 0 0.25rem;
+        font-family: "Playfair Display", serif;
+        color: var(--accent-dark);
+      }
+      .im-header p {
+        margin: 0;
+        color: var(--muted);
+      }
+      .im-card {
+        padding: 1.5rem;
+        border-radius: 26px;
+        background: var(--surface);
+        border: 1px solid rgba(15, 34, 72, 0.08);
+        box-shadow: 0 16px 36px rgba(15, 34, 72, 0.06);
+      }
+      .im-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: rgba(43, 108, 176, 0.14);
+        color: var(--cert-accent-dark);
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+      .im-name-cell {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      .im-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem 0.6rem;
+        white-space: nowrap;
+      }
+      .im-action-link {
+        background: none;
+        border: none;
+        padding: 0;
+        color: var(--cert-accent-dark);
+        font-weight: 700;
+        font-size: 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .im-action-link:hover {
+        text-decoration: underline;
+      }
+      .im-action-link.im-danger {
+        color: #b33a3a;
+      }
+      .im-actions span.im-sep {
+        color: rgba(15, 34, 72, 0.25);
+      }
+      .im-empty {
+        color: var(--muted);
+        font-size: 0.9rem;
+        padding: 1.25rem;
+        text-align: center;
+      }
+      .im-modal-form input,
+      .im-modal-form select {
+        width: 100%;
+        padding: 0.85rem 1rem;
+        border: 1.5px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface-3);
+        color: var(--text);
+        font: inherit;
+      }
+      .im-modal-form input:focus,
+      .im-modal-form select:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 4px rgba(255, 213, 0, 0.15);
+      }
+      .im-modal-form .form-group {
+        margin-bottom: 1rem;
+      }
+      .im-modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        margin-top: 1.25rem;
+      }
+      .im-view-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid rgba(15, 34, 72, 0.08);
+      }
+      .im-view-row:last-child { border-bottom: none; }
+      .im-view-row span:first-child {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .im-course-check {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid rgba(15, 34, 72, 0.08);
+        border-radius: 14px;
+        margin-bottom: 0.6rem;
+        background: var(--surface-3);
+      }
+      .im-course-check input { width: auto; }
+      .im-course-check label { margin: 0; font-weight: 600; }
+      .im-course-check small { color: var(--muted); display: block; }
+    </style>
+  </head>
+  <body data-page="manage-instructors">
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <img class="brand-logo" src="bhflogo.jpg" alt="BHF logo" />
+        <span>BHF Certification Academy</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="programs.html">Programs</a>
+        <a href="index.html#verify">Verify</a>
+        <a href="login.html" id="nav-auth-link" class="login-link">Login</a>
+        <a href="login.html" id="logout-button" class="btn btn-secondary">Logout</a>
+      </nav>
+    </header>
+
+    <main class="im-shell">
+      <nav class="im-subnav" aria-label="Admin sections">
+        <a href="admin.html">Dashboard</a>
+        <a href="manage-instructors.html" class="is-active">Instructor Management</a>
+      </nav>
+
+      <div class="im-header">
+        <div>
+          <h1>Instructor Management</h1>
+          <p>Add new instructors, assign courses, and manage portal access.</p>
+        </div>
+        <button id="im-add-btn" class="btn btn-primary" type="button">+ Add Instructor</button>
+      </div>
+
+      <div class="im-card">
+        <div class="dash-toolbar">
+          <input id="im-search" class="dash-search-input" type="text" placeholder="Search by name or email…" />
+        </div>
+        <div class="dash-table-wrap">
+          <table class="dash-table">
+            <thead>
+              <tr>
+                <th>Photo</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Courses</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="im-table-body">
+              <tr><td colspan="6"><p class="im-empty">Loading instructors…</p></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- Add / Edit Instructor modal -->
+    <div id="im-form-modal" class="dashboard-modal hidden" role="dialog" aria-modal="true" aria-labelledby="im-form-modal-title">
+      <div class="dashboard-modal-card">
+        <button class="dashboard-modal-close" type="button" data-im-close aria-label="Close dialog">×</button>
+        <h3 id="im-form-modal-title">Add Instructor</h3>
+        <form id="im-form" class="im-modal-form">
+          <div class="form-group">
+            <label for="im-input-name">Full Name</label>
+            <input id="im-input-name" type="text" placeholder="e.g. John Cruz" required />
+          </div>
+          <div class="form-group">
+            <label for="im-input-email">Email</label>
+            <input id="im-input-email" type="email" placeholder="name@email.com" required />
+          </div>
+          <div class="form-group" id="im-password-group">
+            <label for="im-input-password">Password</label>
+            <input id="im-input-password" type="password" placeholder="At least 6 characters" />
+          </div>
+          <div class="form-group" id="im-status-group" style="display:none;">
+            <label for="im-input-status">Status</label>
+            <select id="im-input-status">
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+          <p id="im-form-note" class="form-note"></p>
+          <div class="im-modal-actions">
+            <button type="button" class="btn btn-secondary" data-im-close>Cancel</button>
+            <button id="im-form-submit" type="submit" class="btn btn-primary">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- View Instructor modal -->
+    <div id="im-view-modal" class="dashboard-modal hidden" role="dialog" aria-modal="true" aria-labelledby="im-view-modal-title">
+      <div class="dashboard-modal-card">
+        <button class="dashboard-modal-close" type="button" data-im-close aria-label="Close dialog">×</button>
+        <h3 id="im-view-modal-title">Instructor Details</h3>
+        <div id="im-view-content"></div>
+      </div>
+    </div>
+
+    <!-- Assign Course modal -->
+    <div id="im-assign-modal" class="dashboard-modal hidden" role="dialog" aria-modal="true" aria-labelledby="im-assign-modal-title">
+      <div class="dashboard-modal-card">
+        <button class="dashboard-modal-close" type="button" data-im-close aria-label="Close dialog">×</button>
+        <h3 id="im-assign-modal-title">Assign Course</h3>
+        <div id="im-assign-content"></div>
+        <div class="im-modal-actions">
+          <button type="button" class="btn btn-secondary" data-im-close>Cancel</button>
+          <button id="im-assign-save" type="button" class="btn btn-primary">Save Assignments</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer" id="contact">
+      <div>
+        <img class="brand-logo" src="images/bhflogo.jpg" alt="BHF logo" />
+        <p>BHF Group of Companies</p>
+      </div>
+      <div>
+        <h3>Quick Links</h3>
+        <a href="index.html">Home</a>
+        <a href="programs.html">Programs</a>
+        <a href="admin.html">Admin Panel</a>
+      </div>
+      <div>
+        <h3>Contact</h3>
+        <p>education@bhf.com</p>
+        <p>+63 74 442 1000</p>
+      </div>
+    </footer>
+
+    <!-- script.js manages auth/session + the shared header (login pill, logout button) -->
+    <script type="module" src="script.js"></script>
+    <script>
+      if (typeof updateHeaderAuthLink === 'function') {
+        updateHeaderAuthLink();
+      }
+    </script>
+
+    <!-- This page's own module: guards the route, manages instructor accounts,
+         and lets the admin search, view, edit, delete, and assign courses. -->
+    <script type="module">
+      import { db, secondaryAuth } from "./firebase-init.js";
+      import {
+        collection,
+        getDocs,
+        doc,
+        setDoc,
+        updateDoc,
+        deleteDoc
+      } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+      import {
+        createUserWithEmailAndPassword,
+        updateProfile,
+        signOut
+      } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+
+      /* ---------- Route guard: admins only ---------- */
+      const isLocalPreview =
+        location.protocol === "file:" ||
+        location.hostname === "localhost" ||
+        location.hostname === "127.0.0.1";
+
+      if (window.authReadyPromise) await window.authReadyPromise;
+
+      if (!isLocalPreview) {
+        if (!window.isAuthenticated || !window.isAuthenticated()) {
+          window.location.href = "login.html";
+        } else if (!window.isAdmin || !window.isAdmin()) {
+          window.location.href = "dashboard.html";
+        }
+      }
+
+      const ADMIN_EMAIL = "admin@bhf.com";
+      const escapeHtml = (str) =>
+        String(str ?? "").replace(/[&<>"']/g, (c) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[c]));
+
+      let instructors = [];
+      let courses = [];
+      let searchTerm = "";
+      let editingUid = null; // null = "Add" mode, otherwise "Edit" mode
+
+      const tableBody = document.getElementById("im-table-body");
+      const searchInput = document.getElementById("im-search");
+
+      const loadData = async () => {
+        try {
+          const [instructorSnap, courseSnap] = await Promise.all([
+            getDocs(collection(db, "instructors")),
+            getDocs(collection(db, "courses"))
+          ]);
+          instructors = instructorSnap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+          courses = courseSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        } catch (error) {
+          console.error("Failed to load instructor/course data", error);
+          instructors = [];
+          courses = [];
+        }
+      };
+
+      const coursesFor = (uid) => courses.filter((c) => c.instructorId === uid);
+
+      const initials = (name) => {
+        const parts = (name || "").trim().split(/\s+/).filter(Boolean);
+        if (!parts.length) return "?";
+        return (parts[0][0] + (parts[1]?.[0] || "")).toUpperCase();
+      };
+
+      const renderTable = () => {
+        const term = searchTerm.trim().toLowerCase();
+        const rows = instructors.filter((inst) => {
+          if (!term) return true;
+          return (
+            (inst.name || "").toLowerCase().includes(term) ||
+            (inst.email || "").toLowerCase().includes(term)
+          );
+        });
+
+        if (!rows.length) {
+          tableBody.innerHTML = `<tr><td colspan="6"><p class="im-empty">${
+            instructors.length ? "No instructors match your search." : "No instructors added yet. Click \u201c+ Add Instructor\u201d to create one."
+          }</p></td></tr>`;
+          return;
+        }
+
+        tableBody.innerHTML = rows.map((inst) => {
+          const isActive = inst.active !== false;
+          const courseCount = coursesFor(inst.uid).length;
+          return `
+            <tr data-uid="${escapeHtml(inst.uid)}">
+              <td><div class="im-avatar">${escapeHtml(initials(inst.name))}</div></td>
+              <td>${escapeHtml(inst.name || "Unnamed")}</td>
+              <td>${escapeHtml(inst.email || "—")}</td>
+              <td>${courseCount}</td>
+              <td><span class="pill ${isActive ? "pill-active" : "pill-inactive"}">${isActive ? "Active" : "Inactive"}</span></td>
+              <td>
+                <div class="im-actions">
+                  <button type="button" class="im-action-link" data-im-view="${escapeHtml(inst.uid)}">View</button>
+                  <span class="im-sep">|</span>
+                  <button type="button" class="im-action-link" data-im-edit="${escapeHtml(inst.uid)}">Edit</button>
+                  <span class="im-sep">|</span>
+                  <button type="button" class="im-action-link im-danger" data-im-delete="${escapeHtml(inst.uid)}">Delete</button>
+                  <span class="im-sep">|</span>
+                  <button type="button" class="im-action-link" data-im-assign="${escapeHtml(inst.uid)}">Assign Course</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      };
+
+      searchInput.addEventListener("input", () => {
+        searchTerm = searchInput.value;
+        renderTable();
+      });
+
+      /* ---------- Add / Edit modal ---------- */
+      const formModal = document.getElementById("im-form-modal");
+      const formTitle = document.getElementById("im-form-modal-title");
+      const form = document.getElementById("im-form");
+      const nameInput = document.getElementById("im-input-name");
+      const emailInput = document.getElementById("im-input-email");
+      const passwordInput = document.getElementById("im-input-password");
+      const passwordGroup = document.getElementById("im-password-group");
+      const statusGroup = document.getElementById("im-status-group");
+      const statusInput = document.getElementById("im-input-status");
+      const formNote = document.getElementById("im-form-note");
+      const formSubmitBtn = document.getElementById("im-form-submit");
+
+      const showFormNote = (message, type = "error") => {
+        formNote.textContent = message;
+        formNote.className = `form-note ${type}`;
+      };
+
+      const openAddModal = () => {
+        editingUid = null;
+        formTitle.textContent = "Add Instructor";
+        form.reset();
+        showFormNote("");
+        passwordGroup.style.display = "";
+        passwordInput.required = true;
+        statusGroup.style.display = "none";
+        emailInput.disabled = false;
+        formModal.classList.remove("hidden");
+        nameInput.focus();
+      };
+
+      const openEditModal = (uid) => {
+        const inst = instructors.find((i) => i.uid === uid);
+        if (!inst) return;
+        editingUid = uid;
+        formTitle.textContent = "Edit Instructor";
+        form.reset();
+        showFormNote("");
+        nameInput.value = inst.name || "";
+        emailInput.value = inst.email || "";
+        emailInput.disabled = true; // login email can't be changed from the client
+        passwordGroup.style.display = "none";
+        passwordInput.required = false;
+        statusGroup.style.display = "";
+        statusInput.value = inst.active !== false ? "active" : "inactive";
+        formModal.classList.remove("hidden");
+        nameInput.focus();
+      };
+
+      document.getElementById("im-add-btn").addEventListener("click", openAddModal);
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = nameInput.value.trim();
+        const email = emailInput.value.trim().toLowerCase();
+
+        if (!name) {
+          showFormNote("Please enter the instructor's full name.");
+          return;
+        }
+
+        formSubmitBtn.disabled = true;
+        try {
+          if (editingUid) {
+            await updateDoc(doc(db, "instructors", editingUid), {
+              name,
+              active: statusInput.value === "active"
+            });
+            showFormNote(`${name}'s profile was updated.`, "success");
+          } else {
+            const password = passwordInput.value;
+            if (!email || !password) {
+              showFormNote("Fill in name, email, and password.");
+              formSubmitBtn.disabled = false;
+              return;
+            }
+            if (email === ADMIN_EMAIL) {
+              showFormNote("This email is reserved for admin access.");
+              formSubmitBtn.disabled = false;
+              return;
+            }
+            if (password.length < 6) {
+              showFormNote("Password must be at least 6 characters long.");
+              formSubmitBtn.disabled = false;
+              return;
+            }
+            const credential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+            try {
+              await updateProfile(credential.user, { displayName: name });
+              await setDoc(doc(db, "instructors", credential.user.uid), {
+                name,
+                email,
+                createdAt: new Date().toISOString(),
+                active: true
+              });
+            } finally {
+              await signOut(secondaryAuth).catch(() => {});
+            }
+            showFormNote(`Instructor account created for ${name}.`, "success");
+          }
+          await loadData();
+          renderTable();
+          setTimeout(() => formModal.classList.add("hidden"), 700);
+        } catch (error) {
+          console.error("Failed to save instructor", error);
+          showFormNote(error?.message || "Something went wrong. Please try again.");
+        } finally {
+          formSubmitBtn.disabled = false;
+        }
+      });
+
+      /* ---------- View modal ---------- */
+      const viewModal = document.getElementById("im-view-modal");
+      const viewContent = document.getElementById("im-view-content");
+
+      const openViewModal = (uid) => {
+        const inst = instructors.find((i) => i.uid === uid);
+        if (!inst) return;
+        const assigned = coursesFor(uid);
+        const isActive = inst.active !== false;
+        viewContent.innerHTML = `
+          <div class="im-view-row"><span>Name</span><span>${escapeHtml(inst.name || "—")}</span></div>
+          <div class="im-view-row"><span>Email</span><span>${escapeHtml(inst.email || "—")}</span></div>
+          <div class="im-view-row"><span>Status</span><span class="pill ${isActive ? "pill-active" : "pill-inactive"}">${isActive ? "Active" : "Inactive"}</span></div>
+          <div class="im-view-row"><span>Courses Assigned</span><span>${assigned.length}</span></div>
+          <div style="margin-top:1rem;">
+            ${assigned.length
+              ? `<ul class="dashboard-modal-list">${assigned.map((c) => `<li class="dashboard-modal-list-item"><span>${escapeHtml(c.title || "Untitled course")}</span></li>`).join("")}</ul>`
+              : `<p class="im-empty">No courses assigned yet.</p>`}
+          </div>
+        `;
+        viewModal.classList.remove("hidden");
+      };
+
+      /* ---------- Assign Course modal ---------- */
+      const assignModal = document.getElementById("im-assign-modal");
+      const assignTitle = document.getElementById("im-assign-modal-title");
+      const assignContent = document.getElementById("im-assign-content");
+      const assignSaveBtn = document.getElementById("im-assign-save");
+      let assigningUid = null;
+
+      const openAssignModal = (uid) => {
+        const inst = instructors.find((i) => i.uid === uid);
+        if (!inst) return;
+        assigningUid = uid;
+        assignTitle.textContent = `Assign Courses — ${inst.name || "Instructor"}`;
+        if (!courses.length) {
+          assignContent.innerHTML = `<p class="im-empty">No courses available yet.</p>`;
+        } else {
+          assignContent.innerHTML = courses.map((c) => {
+            const checked = c.instructorId === uid;
+            const takenByOther = c.instructorId && c.instructorId !== uid;
+            return `
+              <div class="im-course-check">
+                <input type="checkbox" id="im-course-${escapeHtml(c.id)}" data-course-id="${escapeHtml(c.id)}" ${checked ? "checked" : ""} />
+                <label for="im-course-${escapeHtml(c.id)}">
+                  ${escapeHtml(c.title || "Untitled course")}
+                  ${takenByOther ? `<small>Currently assigned to ${escapeHtml(c.instructorName || "another instructor")} — checking this will reassign it.</small>` : ""}
+                </label>
+              </div>
+            `;
+          }).join("");
+        }
+        assignModal.classList.remove("hidden");
+      };
+
+      assignSaveBtn.addEventListener("click", async () => {
+        if (!assigningUid) return;
+        const inst = instructors.find((i) => i.uid === assigningUid);
+        const checkboxes = assignContent.querySelectorAll("input[type='checkbox']");
+        assignSaveBtn.disabled = true;
+        try {
+          const updates = [];
+          checkboxes.forEach((box) => {
+            const courseId = box.dataset.courseId;
+            const course = courses.find((c) => c.id === courseId);
+            if (!course) return;
+            const wasAssignedToThis = course.instructorId === assigningUid;
+            if (box.checked && !wasAssignedToThis) {
+              updates.push(updateDoc(doc(db, "courses", courseId), {
+                instructorId: assigningUid,
+                instructorName: inst?.name || ""
+              }));
+            } else if (!box.checked && wasAssignedToThis) {
+              updates.push(updateDoc(doc(db, "courses", courseId), {
+                instructorId: null,
+                instructorName: null
+              }));
+            }
+          });
+          await Promise.all(updates);
+          await loadData();
+          renderTable();
+          assignModal.classList.add("hidden");
+        } catch (error) {
+          console.error("Failed to update course assignments", error);
+          alert("Unable to update course assignments. Please try again.");
+        } finally {
+          assignSaveBtn.disabled = false;
+        }
+      });
+
+      /* ---------- Delete ---------- */
+      const handleDelete = async (uid) => {
+        const inst = instructors.find((i) => i.uid === uid);
+        const confirmed = window.confirm(
+          `Remove ${inst?.name || "this instructor"}'s portal access? Their existing courses will stay published.`
+        );
+        if (!confirmed) return;
+        try {
+          await deleteDoc(doc(db, "instructors", uid));
+          await loadData();
+          renderTable();
+        } catch (error) {
+          console.error("Failed to remove instructor", error);
+          alert("Unable to remove instructor. Please try again.");
+        }
+      };
+
+      /* ---------- Table action delegation ---------- */
+      tableBody.addEventListener("click", (e) => {
+        const viewBtn = e.target.closest("[data-im-view]");
+        const editBtn = e.target.closest("[data-im-edit]");
+        const deleteBtn = e.target.closest("[data-im-delete]");
+        const assignBtn = e.target.closest("[data-im-assign]");
+        if (viewBtn) openViewModal(viewBtn.dataset.imView);
+        else if (editBtn) openEditModal(editBtn.dataset.imEdit);
+        else if (deleteBtn) handleDelete(deleteBtn.dataset.imDelete);
+        else if (assignBtn) openAssignModal(assignBtn.dataset.imAssign);
+      });
+
+      /* ---------- Modal close handling ---------- */
+      document.querySelectorAll("[data-im-close]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          btn.closest(".dashboard-modal")?.classList.add("hidden");
+        });
+      });
+      [formModal, viewModal, assignModal].forEach((modal) => {
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) modal.classList.add("hidden");
+        });
+      });
+
+      /* ---------- Initial load ---------- */
+      tableBody.innerHTML = `<tr><td colspan="6"><p class="im-empty">Loading instructors…</p></td></tr>`;
+      await loadData();
+      renderTable();
+    </script>
+  </body>
+</html>

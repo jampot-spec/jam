@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard | BHF Certification Academy</title>
+    <meta name="description" content="Overview of users, courses, enrollments, certificates, and exams for BHF Certification Academy." />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+      /* Page-specific styles for the Admin Overview Dashboard.
+         Everything else (colors, buttons, cards, lists, calendar)
+         reuses the existing design system in style.css. */
+      .ad-shell {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 2.5rem 5vw 5rem;
+      }
+      .ad-subnav {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+        font-weight: 700;
+      }
+      .ad-subnav a {
+        color: var(--muted);
+        text-decoration: none;
+        padding: 0.5rem 1rem;
+        border-radius: 999px;
+      }
+      .ad-subnav a.is-active {
+        background: var(--accent-dark);
+        color: #fff;
+      }
+      .ad-subnav a:not(.is-active):hover {
+        background: var(--surface-2);
+      }
+      .ad-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.75rem;
+      }
+      @media (max-width: 1200px) {
+        .ad-stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+      @media (max-width: 640px) {
+        .ad-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      .ad-stat-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding: 1.4rem 1.3rem;
+        border-radius: 22px;
+        background: var(--surface);
+        border: 1px solid rgba(15, 34, 72, 0.08);
+        box-shadow: 0 14px 32px rgba(15, 34, 72, 0.07);
+      }
+      .ad-stat-icon {
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        border-radius: 13px;
+        background: rgba(255, 213, 0, 0.16);
+        font-size: 1.2rem;
+        margin-bottom: 0.2rem;
+      }
+      .ad-stat-card strong {
+        font-size: 2.1rem;
+        font-family: "Playfair Display", serif;
+        color: var(--accent-dark);
+        line-height: 1;
+      }
+      .ad-stat-card span.ad-stat-label {
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .ad-stat-card p {
+        margin: 0;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+      .ad-grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.25rem;
+        margin-bottom: 1.25rem;
+      }
+      @media (max-width: 860px) {
+        .ad-grid-2 { grid-template-columns: 1fr; }
+      }
+      .ad-card {
+        padding: 1.5rem;
+        border-radius: 26px;
+        background: var(--surface);
+        border: 1px solid rgba(15, 34, 72, 0.08);
+        box-shadow: 0 16px 36px rgba(15, 34, 72, 0.06);
+        margin-bottom: 1.25rem;
+      }
+      .ad-card h3 {
+        margin: 0 0 0.25rem;
+        color: var(--accent-dark);
+        font-family: "Playfair Display", serif;
+      }
+      .ad-card .ad-card-sub {
+        margin: 0 0 1.1rem;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+      .ad-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 0.75rem;
+      }
+      .ad-card-head .ad-badge {
+        background: rgba(34, 102, 221, 0.1);
+        color: var(--cert-accent-dark);
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 0.3rem 0.7rem;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .ad-chart-wrap { position: relative; height: 220px; }
+      .ad-empty { color: var(--muted); font-size: 0.9rem; padding: 0.75rem 0; }
+      .ad-quick-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.85rem;
+      }
+      @media (max-width: 480px) {
+        .ad-quick-actions { grid-template-columns: 1fr; }
+      }
+      .ad-instructor-item {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+      }
+      .ad-instructor-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: rgba(43, 108, 176, 0.14);
+        color: var(--cert-accent-dark);
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+      .ad-io-stats {
+        display: grid;
+        gap: 0.65rem;
+        margin-bottom: 1.25rem;
+      }
+      .ad-io-stat-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.9rem 1.1rem;
+        border-radius: 16px;
+        background: var(--surface-3);
+        border: 1px solid rgba(15, 34, 72, 0.06);
+      }
+      .ad-io-stat-row span:first-child {
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 0.92rem;
+      }
+      .ad-io-stat-row strong {
+        color: var(--accent-dark);
+        font-family: "Playfair Display", serif;
+        font-size: 1.4rem;
+      }
+      .ad-io-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+      }
+      .ad-quick-action {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+        padding: 1.15rem 1.1rem;
+        border-radius: 18px;
+        background: var(--surface-3);
+        border: 1px solid rgba(15, 34, 72, 0.08);
+        text-decoration: none;
+        color: var(--accent-dark);
+        font-weight: 700;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      }
+      .ad-quick-action:hover {
+        transform: translateY(-3px);
+        border-color: rgba(255, 213, 0, 0.5);
+        box-shadow: 0 14px 28px rgba(15, 34, 72, 0.12);
+      }
+      .ad-quick-action .ad-qa-icon { font-size: 1.3rem; }
+      .ad-list-item-title { font-weight: 700; color: var(--text); margin: 0 0 0.15rem; }
+      .ad-list-item-meta { font-size: 0.82rem; color: var(--muted); margin: 0; }
+    </style>
+  </head>
+  <body data-page="admin-dashboard">
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <img class="brand-logo" src="bhflogo.jpg" alt="BHF logo" />
+        <span>BHF Certification Academy</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="programs.html">Programs</a>
+        <a href="index.html#verify">Verify</a>
+        <a href="login.html" id="nav-auth-link" class="login-link">Login</a>
+        <a href="login.html" id="logout-button" class="btn btn-secondary">Logout</a>
+      </nav>
+    </header>
+
+    <main class="ad-shell">
+      <!-- Dashboard / Admin Panel switcher -->
+      <nav class="ad-subnav" aria-label="Admin sections">
+        <a href="admin-dashboard.html" class="is-active">Dashboard</a>
+        <a href="admin.html">Admin Panel</a>
+      </nav>
+
+      <section class="admin-hero">
+        <div class="admin-hero-copy">
+          <p class="eyebrow">Welcome Back</p>
+          <h1>Welcome Back, Admin!</h1>
+          <p>Here's a live snapshot of learners, programs, and certification activity across BHF Certification Academy.</p>
+        </div>
+        <div class="admin-hero-badge">
+          <span id="ad-today-label">—</span>
+        </div>
+      </section>
+
+      <!-- Users | Instructors | Courses | Enrollments | Certificates | Exams -->
+      <div class="ad-stats-grid">
+        <div class="ad-stat-card">
+          <div class="ad-stat-icon">👥</div>
+          <strong id="ad-stat-users">0</strong>
+          <span class="ad-stat-label">Users</span>
+          <p id="ad-stat-users-sub">Enrolled learners</p>
+        </div>
+        <div class="ad-stat-card">
+          <div class="ad-stat-icon">👩‍🏫</div>
+          <strong id="ad-stat-instructors">0</strong>
+          <span class="ad-stat-label">Instructors</span>
+          <p>Active teaching staff</p>
+        </div>
+        <div class="ad-stat-card">
+          <div class="ad-stat-icon">📘</div>
+          <strong id="ad-stat-courses">0</strong>
+          <span class="ad-stat-label">Courses</span>
+          <p>Published programs</p>
+        </div>
+        <div class="ad-stat-card">
+          <div class="ad-stat-icon">📝</div>
+          <strong id="ad-stat-enrollments">0</strong>
+          <span class="ad-stat-label">Enrollments</span>
+          <p>All-time sign-ups</p>
+        </div>
+        <div class="ad-stat-card">
+          <div class="ad-stat-icon">🏆</div>
+          <strong id="ad-stat-certificates">0</strong>
+          <span class="ad-stat-label">Certificates</span>
+          <p>Issued to date</p>
+        </div>
+        <div class="ad-stat-card">
+          <div class="ad-stat-icon">📅</div>
+          <strong id="ad-stat-exams">0</strong>
+          <span class="ad-stat-label">Exams</span>
+          <p>Scheduled sessions</p>
+        </div>
+      </div>
+
+      <!-- Enrollment Chart | Course Completion Chart -->
+      <div class="ad-grid-2">
+        <div class="ad-card">
+          <h3>Enrollment Chart</h3>
+          <p class="ad-card-sub">New enrollments over the last 6 months</p>
+          <div class="ad-chart-wrap"><canvas id="ad-enrollment-chart"></canvas></div>
+        </div>
+        <div class="ad-card">
+          <h3>Course Completion Chart</h3>
+          <p class="ad-card-sub">Certified vs. still in progress</p>
+          <div class="ad-chart-wrap"><canvas id="ad-completion-chart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Recent Activities | Notifications -->
+      <div class="ad-grid-2">
+        <div class="ad-card">
+          <h3>Recent Activities</h3>
+          <p class="ad-card-sub">Latest events across the academy</p>
+          <div id="ad-activities-list" class="dash-list">
+            <p class="ad-empty">Loading recent activities…</p>
+          </div>
+        </div>
+        <div class="ad-card">
+          <div class="ad-card-head">
+            <div>
+              <h3 style="margin-bottom:0;">Notifications</h3>
+            </div>
+            <span class="ad-badge" id="ad-notif-badge">0 Unread</span>
+          </div>
+          <div class="dash-toolbar" style="margin-bottom: 0.25rem;">
+            <button id="ad-notif-mark-all" class="btn btn-secondary" type="button">Mark all as read</button>
+          </div>
+          <div id="ad-notifications-list" class="dash-list">
+            <p class="ad-empty">Loading notifications…</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Instructor Overview | Upcoming Exams -->
+      <div class="ad-grid-2">
+        <div class="ad-card">
+          <div class="ad-card-head">
+            <h3 style="margin-bottom:0;">Instructor Overview</h3>
+            <span class="ad-badge" id="ad-instructors-badge">0 Instructors</span>
+          </div>
+          <div class="ad-io-stats">
+            <div class="ad-io-stat-row">
+              <span>Total Instructors</span>
+              <strong id="ad-io-total">0</strong>
+            </div>
+            <div class="ad-io-stat-row">
+              <span>Active Today</span>
+              <strong id="ad-io-active">0</strong>
+            </div>
+            <div class="ad-io-stat-row">
+              <span>Courses Assigned</span>
+              <strong id="ad-io-assigned">0</strong>
+            </div>
+          </div>
+          <div class="ad-io-actions">
+            <a class="btn btn-primary" href="manage-instructors.html">+ Add Instructor</a>
+            <a class="btn btn-secondary" href="manage-instructors.html">Manage Instructors</a>
+          </div>
+        </div>
+        <div class="ad-card">
+          <div class="ad-card-head">
+            <h3 style="margin-bottom:0;">Upcoming Exams</h3>
+            <span class="ad-badge" id="ad-exams-badge">0 Scheduled</span>
+          </div>
+          <div id="ad-upcoming-exams-list" class="dash-list">
+            <p class="ad-empty">Loading upcoming exams…</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Site Content: quick links so an admin can jump straight to the
+           public Login / Create Account pages and use the floating
+           "Edit Mode" / "Undo" tools to edit their text and images. -->
+      <div class="ad-grid-2">
+        <div class="ad-card">
+          <div class="ad-card-head">
+            <h3 style="margin-bottom:0;">Site Content</h3>
+            <span class="ad-badge">Edit Mode</span>
+          </div>
+          <p class="ad-card-sub">Open a public page, then use the floating "Edit Mode" button (bottom-right) to click and edit its text or images. Use "Undo" to revert your last change.</p>
+          <div class="ad-io-actions">
+            <a class="btn btn-primary" href="login.html" target="_blank" rel="noopener">Edit Login Page</a>
+            <a class="btn btn-secondary" href="signup.html" target="_blank" rel="noopener">Edit Create Account Page</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Enrollments | Recent Certificates -->
+      <div class="ad-grid-2">
+        <div class="ad-card">
+          <h3>Recent Enrollments</h3>
+          <p class="ad-card-sub">The latest learners to join a program</p>
+          <div id="ad-recent-enrollments" class="dash-table-wrap">
+            <p class="ad-empty">Loading recent enrollments…</p>
+          </div>
+        </div>
+        <div class="ad-card">
+          <h3>Recent Certificates</h3>
+          <p class="ad-card-sub">The latest certificates issued</p>
+          <div id="ad-recent-certificates" class="dash-table-wrap">
+            <p class="ad-empty">Loading recent certificates…</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions | Calendar -->
+      <div class="ad-grid-2">
+        <div class="ad-card">
+          <h3>Quick Actions</h3>
+          <p class="ad-card-sub">Jump straight into common admin tasks</p>
+          <div class="ad-quick-actions">
+            <a class="ad-quick-action" href="add-course.html">
+              <span class="ad-qa-icon">➕</span>
+              <span>Add Course</span>
+            </a>
+            <a class="ad-quick-action" href="manage-instructors.html">
+              <span class="ad-qa-icon">➕</span>
+              <span>Add Instructor</span>
+            </a>
+            <a class="ad-quick-action" href="signup.html">
+              <span class="ad-qa-icon">➕</span>
+              <span>Add Learner</span>
+            </a>
+            <a class="ad-quick-action" href="add-course.html#question-builder">
+              <span class="ad-qa-icon">➕</span>
+              <span>Create Quiz</span>
+            </a>
+            <a class="ad-quick-action" href="admin.html">
+              <span class="ad-qa-icon">➕</span>
+              <span>Upload Module</span>
+            </a>
+            <a class="ad-quick-action" href="admin.html">
+              <span class="ad-qa-icon">➕</span>
+              <span>Create Certificate Template</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="ad-card">
+          <div class="admin-hero-copy" style="margin-bottom:0.5rem;">
+            <h3 style="margin-bottom:0.25rem;">Calendar</h3>
+            <p class="ad-card-sub">Days with a dot have a scheduled exam</p>
+          </div>
+          <div class="dash-calendar-nav">
+            <button id="ad-cal-prev" class="btn btn-secondary" type="button">← Prev</button>
+            <h3 id="ad-cal-month-label"></h3>
+            <button id="ad-cal-next" class="btn btn-secondary" type="button">Next →</button>
+          </div>
+          <div id="ad-cal-grid" class="dash-calendar-grid"></div>
+          <div id="ad-cal-detail" class="dash-calendar-detail"></div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer" id="contact">
+      <div>
+        <img class="brand-logo" src="images/bhflogo.jpg" alt="BHF logo" />
+        <p>BHF Group of Companies</p>
+      </div>
+      <div>
+        <h3>Quick Links</h3>
+        <a href="index.html">Home</a>
+        <a href="programs.html">Programs</a>
+        <a href="admin.html">Admin Panel</a>
+        <a href="login.html">Login Page</a>
+        <a href="signup.html">Create Account Page</a>
+      </div>
+      <div>
+        <h3>Contact</h3>
+        <p>education@bhf.com</p>
+        <p>+63 74 442 1000</p>
+      </div>
+    </footer>
+
+    <!-- script.js manages auth/session + the shared header (login pill, logout button) -->
+    <script type="module" src="script.js"></script>
+    <script>
+      if (typeof updateHeaderAuthLink === 'function') {
+        updateHeaderAuthLink();
+      }
+    </script>
+
+    <!-- This page's own module: guards the route, pulls live Firestore data,
+         and renders the stats, charts, lists, quick actions, and calendar. -->
+    <script type="module">
+      import { db } from "./firebase-init.js";
+      import {
+        collection,
+        getDocs,
+        doc,
+        updateDoc
+      } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+      /* ---------- Route guard: admins only ---------- */
+      const isLocalPreview =
+        location.protocol === "file:" ||
+        location.hostname === "localhost" ||
+        location.hostname === "127.0.0.1";
+
+      if (window.authReadyPromise) await window.authReadyPromise;
+
+      if (!isLocalPreview) {
+        if (!window.isAuthenticated || !window.isAuthenticated()) {
+          window.location.href = "login.html";
+        } else if (!window.isAdmin || !window.isAdmin()) {
+          window.location.href = "dashboard.html";
+        }
+      }
+
+      /* ---------- Helpers ---------- */
+      const escapeHtml = (str) =>
+        String(str ?? "").replace(/[&<>"']/g, (c) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[c]));
+
+      const fetchCollection = async (name) => {
+        try {
+          const snapshot = await getDocs(collection(db, name));
+          return snapshot.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
+        } catch (error) {
+          console.error(`Failed to load "${name}" from Firestore`, error);
+          return [];
+        }
+      };
+
+      const timeAgo = (isoString) => {
+        if (!isoString) return "";
+        const then = new Date(isoString).getTime();
+        if (Number.isNaN(then)) return "";
+        const diffMs = Date.now() - then;
+        const minutes = Math.floor(diffMs / 60000);
+        if (minutes < 1) return "just now";
+        if (minutes < 60) return `${minutes}m ago`;
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return `${hours}h ago`;
+        const days = Math.floor(hours / 24);
+        if (days < 30) return `${days}d ago`;
+        return new Date(isoString).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+      };
+
+      const notificationIcon = (type) => ({
+        enrollment: "📝",
+        certificate: "🏆",
+        exam: "📅"
+      }[type] || "🔔");
+
+      /* ---------- Load all data in parallel ---------- */
+      document.getElementById("ad-today-label").textContent = new Date().toLocaleDateString("en-US", {
+        weekday: "long", year: "numeric", month: "long", day: "numeric"
+      });
+
+      const [courses, enrollments, certificates, examSchedule, notifications, instructors] = await Promise.all([
+        fetchCollection("courses"),
+        fetchCollection("enrollments"),
+        fetchCollection("certificates"),
+        fetchCollection("examSchedule"),
+        fetchCollection("notifications"),
+        fetchCollection("instructors")
+      ]);
+
+      /* ---------- Stat cards ---------- */
+      const uniqueLearnerEmails = new Set(
+        enrollments.map((e) => (e.email || "").trim().toLowerCase()).filter(Boolean)
+      );
+
+      document.getElementById("ad-stat-users").textContent = uniqueLearnerEmails.size;
+      document.getElementById("ad-stat-instructors").textContent = instructors.length;
+      document.getElementById("ad-stat-courses").textContent = courses.length;
+      document.getElementById("ad-stat-enrollments").textContent = enrollments.length;
+      document.getElementById("ad-stat-certificates").textContent = certificates.length;
+      document.getElementById("ad-stat-exams").textContent = examSchedule.length;
+
+      /* ---------- Enrollment Chart (last 6 months) ---------- */
+      const monthKeys = [];
+      const monthLabels = [];
+      const now = new Date();
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        monthKeys.push(`${d.getFullYear()}-${d.getMonth()}`);
+        monthLabels.push(d.toLocaleDateString("en-US", { month: "short" }));
+      }
+      const monthCounts = monthKeys.map((key) => {
+        const [year, month] = key.split("-").map(Number);
+        return enrollments.filter((e) => {
+          const d = new Date(e.enrolledAt || 0);
+          return d.getFullYear() === year && d.getMonth() === month;
+        }).length;
+      });
+
+      if (window.Chart) {
+        new Chart(document.getElementById("ad-enrollment-chart"), {
+          type: "bar",
+          data: {
+            labels: monthLabels,
+            datasets: [{
+              label: "Enrollments",
+              data: monthCounts,
+              backgroundColor: "rgba(79, 134, 198, 0.75)",
+              borderRadius: 8,
+              maxBarThickness: 42
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, ticks: { precision: 0 } }
+            }
+          }
+        });
+
+        /* ---------- Completion Chart ---------- */
+        const certifiedKey = (email, course) => `${(email || "").trim().toLowerCase()}::${course}`;
+        const certifiedSet = new Set(certificates.map((c) => certifiedKey(c.email, c.course)));
+        const completedCount = enrollments.filter((e) => certifiedSet.has(certifiedKey(e.email, e.course))).length;
+        const inProgressCount = Math.max(enrollments.length - completedCount, 0);
+
+        new Chart(document.getElementById("ad-completion-chart"), {
+          type: "doughnut",
+          data: {
+            labels: ["Certified", "In Progress"],
+            datasets: [{
+              data: [completedCount, inProgressCount],
+              backgroundColor: ["#2B6CB0", "#FFD500"],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom" } }
+          }
+        });
+      }
+
+      /* ---------- Recent Activities ---------- */
+      const sortedNotifications = [...notifications].sort(
+        (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+      );
+
+      const activitiesList = document.getElementById("ad-activities-list");
+      const recentActivities = sortedNotifications.slice(0, 6);
+      activitiesList.innerHTML = recentActivities.length
+        ? recentActivities.map((n) => `
+            <div class="dash-list-item">
+              <div class="dash-list-item-main">
+                <p class="ad-list-item-title">${notificationIcon(n.type)} ${escapeHtml(n.message)}</p>
+                <p class="ad-list-item-meta">${timeAgo(n.createdAt)}</p>
+              </div>
+            </div>
+          `).join("")
+        : `<p class="ad-empty">No recent activity yet.</p>`;
+
+      /* ---------- Notifications (interactive) ---------- */
+      const notifList = document.getElementById("ad-notifications-list");
+      const notifBadge = document.getElementById("ad-notif-badge");
+      const notifMarkAll = document.getElementById("ad-notif-mark-all");
+      let notifCache = sortedNotifications;
+
+      const renderNotifications = () => {
+        const unreadCount = notifCache.filter((n) => !n.read).length;
+        notifBadge.textContent = `${unreadCount} Unread`;
+        const shown = notifCache.slice(0, 8);
+        notifList.innerHTML = shown.length
+          ? shown.map((n) => `
+              <div class="dash-list-item ${n.read ? "" : "dash-list-item-unread"}">
+                <div class="dash-list-item-main">
+                  <p class="ad-list-item-title">${notificationIcon(n.type)} ${escapeHtml(n.message)}</p>
+                  <p class="ad-list-item-meta">${timeAgo(n.createdAt)}</p>
+                </div>
+                ${n.read ? "" : `<button class="btn btn-secondary dash-mark-read-btn" data-id="${n.id}" type="button">Mark read</button>`}
+              </div>
+            `).join("")
+          : `<p class="ad-empty">You're all caught up.</p>`;
+
+        notifList.querySelectorAll(".dash-mark-read-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = btn.getAttribute("data-id");
+            try {
+              await updateDoc(doc(db, "notifications", id), { read: true });
+              const target = notifCache.find((n) => n.id === id);
+              if (target) target.read = true;
+              renderNotifications();
+            } catch (error) {
+              console.error("Failed to mark notification read", error);
+            }
+          });
+        });
+      };
+      renderNotifications();
+
+      notifMarkAll.addEventListener("click", async () => {
+        const unread = notifCache.filter((n) => !n.read);
+        try {
+          await Promise.all(unread.map((n) => updateDoc(doc(db, "notifications", n.id), { read: true })));
+          unread.forEach((n) => { n.read = true; });
+          renderNotifications();
+        } catch (error) {
+          console.error("Failed to mark all notifications read", error);
+        }
+      });
+
+      /* ---------- Instructor Overview ---------- */
+      const activeInstructors = instructors.filter((i) => i.active !== false);
+      const coursesAssigned = courses.filter((c) => Boolean(c.instructorId)).length;
+
+      document.getElementById("ad-instructors-badge").textContent = `${instructors.length} Instructors`;
+      document.getElementById("ad-io-total").textContent = instructors.length;
+      // "Active Today" reflects instructors currently marked active (this
+      // project doesn't track last-login timestamps, so it's a snapshot of
+      // active accounts rather than a literal same-day login count).
+      document.getElementById("ad-io-active").textContent = activeInstructors.length;
+      document.getElementById("ad-io-assigned").textContent = coursesAssigned;
+
+      /* ---------- Upcoming Exams ---------- */
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+      const upcoming = examSchedule
+        .filter((e) => {
+          const d = new Date(e.examDate || 0);
+          return !Number.isNaN(d.getTime()) && d >= todayStart;
+        })
+        .sort((a, b) => new Date(a.examDate || 0) - new Date(b.examDate || 0));
+
+      document.getElementById("ad-exams-badge").textContent = `${upcoming.length} Scheduled`;
+      const examsList = document.getElementById("ad-upcoming-exams-list");
+      examsList.innerHTML = upcoming.length
+        ? upcoming.slice(0, 6).map((e) => {
+            const dateLabel = e.examDate
+              ? new Date(e.examDate).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })
+              : "Date TBA";
+            return `
+              <div class="dash-list-item">
+                <div class="dash-list-item-main">
+                  <p class="ad-list-item-title">${escapeHtml(e.course || "Untitled course")}</p>
+                  <p class="ad-list-item-meta">${dateLabel}${e.examTime ? ` · ${escapeHtml(e.examTime)}` : ""}${e.notes ? ` · ${escapeHtml(e.notes)}` : ""}</p>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<p class="ad-empty">No upcoming exams scheduled.</p>`;
+
+      /* ---------- Recent Enrollments ---------- */
+      const recentEnrollments = [...enrollments]
+        .sort((a, b) => new Date(b.enrolledAt || 0) - new Date(a.enrolledAt || 0))
+        .slice(0, 8);
+
+      const enrollmentsWrap = document.getElementById("ad-recent-enrollments");
+      enrollmentsWrap.innerHTML = recentEnrollments.length
+        ? `
+          <table class="dash-table">
+            <thead>
+              <tr><th>Learner</th><th>Course</th><th>Status</th><th>Enrolled</th></tr>
+            </thead>
+            <tbody>
+              ${recentEnrollments.map((e) => `
+                <tr>
+                  <td>${escapeHtml(e.name || e.email || "Learner")}</td>
+                  <td>${escapeHtml(e.course || "—")}</td>
+                  <td><span class="dash-status">${escapeHtml(e.status || "in-progress")}</span></td>
+                  <td>${e.enrolledAt ? new Date(e.enrolledAt).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "—"}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `
+        : `<p class="ad-empty">No enrollments yet.</p>`;
+
+      /* ---------- Recent Certificates ---------- */
+      const recentCertificates = [...certificates]
+        .sort((a, b) => new Date(b.issuedAt || 0) - new Date(a.issuedAt || 0))
+        .slice(0, 8);
+
+      const certificatesWrap = document.getElementById("ad-recent-certificates");
+      certificatesWrap.innerHTML = recentCertificates.length
+        ? `
+          <table class="dash-table">
+            <thead>
+              <tr><th>Recipient</th><th>Course</th><th>Code</th><th>Issued</th></tr>
+            </thead>
+            <tbody>
+              ${recentCertificates.map((c) => `
+                <tr>
+                  <td>${escapeHtml(c.name || c.email || "—")}</td>
+                  <td>${escapeHtml(c.course || "—")}</td>
+                  <td>${escapeHtml(c.code || "—")}</td>
+                  <td>${escapeHtml(c.date || "—")}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `
+        : `<p class="ad-empty">No certificates issued yet.</p>`;
+
+      /* ---------- Calendar ---------- */
+      const calGrid = document.getElementById("ad-cal-grid");
+      const calMonthLabel = document.getElementById("ad-cal-month-label");
+      const calDetail = document.getElementById("ad-cal-detail");
+      const calPrevBtn = document.getElementById("ad-cal-prev");
+      const calNextBtn = document.getElementById("ad-cal-next");
+
+      let calYear = now.getFullYear();
+      let calMonth = now.getMonth();
+
+      const examsByDate = examSchedule.reduce((map, e) => {
+        if (!e.examDate) return map;
+        const key = new Date(e.examDate).toDateString();
+        if (!map[key]) map[key] = [];
+        map[key].push(e);
+        return map;
+      }, {});
+
+      const renderCalendar = () => {
+        const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        const firstDay = new Date(calYear, calMonth, 1);
+        const startOffset = firstDay.getDay();
+        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+        calMonthLabel.textContent = firstDay.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
+        let html = weekdays.map((w) => `<div class="dash-cal-weekday">${w}</div>`).join("");
+        for (let i = 0; i < startOffset; i++) {
+          html += `<div class="dash-cal-cell dash-cal-cell-empty"></div>`;
+        }
+        const todayKey = new Date().toDateString();
+        for (let day = 1; day <= daysInMonth; day++) {
+          const cellDate = new Date(calYear, calMonth, day);
+          const key = cellDate.toDateString();
+          const hasExam = Boolean(examsByDate[key]);
+          const isToday = key === todayKey;
+          html += `
+            <button type="button" class="dash-cal-cell${isToday ? " dash-cal-cell-today" : ""}${hasExam ? " dash-cal-cell-has-exam" : ""}" data-date="${key}">
+              ${day}${hasExam ? `<span class="dash-cal-dot"></span>` : ""}
+            </button>
+          `;
+        }
+        calGrid.innerHTML = html;
+
+        calGrid.querySelectorAll(".dash-cal-cell:not(.dash-cal-cell-empty)").forEach((cell) => {
+          cell.addEventListener("click", () => {
+            const key = cell.getAttribute("data-date");
+            const dayExams = examsByDate[key] || [];
+            calDetail.innerHTML = dayExams.length
+              ? `<h4>${new Date(key).toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</h4>` +
+                dayExams.map((e) => `<p class="ad-list-item-meta">${escapeHtml(e.course || "Untitled course")}${e.examTime ? ` · ${escapeHtml(e.examTime)}` : ""}</p>`).join("")
+              : `<p class="ad-empty">No exams scheduled on this day.</p>`;
+          });
+        });
+      };
+
+      calPrevBtn.addEventListener("click", () => {
+        calMonth -= 1;
+        if (calMonth < 0) { calMonth = 11; calYear -= 1; }
+        renderCalendar();
+      });
+      calNextBtn.addEventListener("click", () => {
+        calMonth += 1;
+        if (calMonth > 11) { calMonth = 0; calYear += 1; }
+        renderCalendar();
+      });
+
+      renderCalendar();
+    </script>
+  </body>
+</html>
